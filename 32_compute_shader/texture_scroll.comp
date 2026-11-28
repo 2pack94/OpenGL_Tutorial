@@ -1,0 +1,28 @@
+#version 430 core
+
+// This compute shader writes a color value to each texel of an image.
+// The color values are created from the the image coordinates at this point.
+// The color values are shifted horizontally by using a time value and a scroll speed.
+
+layout(local_size_x = 10, local_size_y = 10, local_size_z = 1) in;
+
+layout(rgba32f, binding = 0) uniform image2D imgOutput;
+
+layout(location = 0) uniform float time;
+
+void main() {
+    vec4 value = vec4(0.0, 0.0, 0.0, 1.0);
+    // Every compute shader invocation corresponds to 1 texel, because the product of the
+    // number of work groups and local size is equal to the image width/ height.
+    // So gl_GlobalInvocationID is the absolute coordinate of the current texel.
+    ivec2 texCoord = ivec2(gl_GlobalInvocationID.xy);
+    float scrollSpeed = 500;
+    float texWidth = imageSize(imgOutput).x;
+
+    // gl_WorkGroupSize is the local size
+    // Dividing by (gl_NumWorkGroups * gl_WorkGroupSize) gives the image coordinates in range [0,1].
+    // The calculated value is then used as color value that is written to the image.
+    value.x = mod(float(texCoord.x) + time * scrollSpeed, texWidth) / (gl_NumWorkGroups.x * gl_WorkGroupSize.x);
+    value.y = float(texCoord.y) / (gl_NumWorkGroups.y * gl_WorkGroupSize.y);
+    imageStore(imgOutput, texCoord, value);
+}
